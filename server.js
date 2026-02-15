@@ -8,59 +8,64 @@ const TG_TOKEN = "8505126445:AAFeySqdafPwFYPybjMfSPpeZSO_lolcYxA";
 const MY_CHANNEL = "@xbet_apk_offical";
 const MY_GROUP = "@pro_analytics_official";
 const SOURCE_CHANNEL_URL = "https://t.me/s/zhfootballll";
-const APK_LINK = "https://t.me/pro_analytics_official/83"; // Siz bergan APK posti linki
+const APK_LINK = "https://t.me/pro_analytics_official/83"; 
 
 const bot = new TelegramBot(TG_TOKEN, { polling: false });
 
 let lastPostId = null;
 let isFirstRun = true;
 
-// --- TARJIMA LUG'ATI ---
+// --- TARJIMA LUG'ATI (Aniqroq tarjima uchun) ---
 const footballDictionary = {
-  Прогноз: "Bashorat",
-  Ставка: "Tikish",
-  Выигрыш: "G'alaba",
-  Коэффициент: "Koeffitsient",
-  Матч: "O'yin",
-  Счет: "Hisob",
-  Победа: "G'alaba",
-  Ничья: "Durang",
-  Угловые: "Burchak zarbalari",
+  "Прогноз": "Bashorat",
+  "Ставка": "Tikish",
+  "Выигрыш": "G'alaba",
+  "Коэффициент": "Koeffitsient",
+  "Матч": "O'yin",
+  "Счет": "Hisob",
+  "Победа": "G'alaba",
+  "Ничья": "Durang",
+  "Угловые": "Burchak zarbalari",
   "Желтые карточки": "Sariq kartochkalar",
 };
 
 async function translateText(text) {
   try {
     if (!text || text.trim() === "") return "";
+    
+    // Oddiy va to'g'ri tarjima qilish
     let res = await translate(text, { from: "ru", to: "uz" });
     let translated = res.text;
 
+    // Futbol terminlarini lug'at bo'yicha to'g'rilash
     Object.keys(footballDictionary).forEach((key) => {
       const regex = new RegExp(key, "gi");
       translated = translated.replace(regex, footballDictionary[key]);
     });
     return translated;
   } catch (e) {
-    return text;
+    console.error("Tarjima xatosi:", e.message);
+    return text; // Xato bo'lsa original matnni qaytaradi
   }
 }
 
-// --- FORMATLASH ---
+// --- FORMATLASH (O'zbek tilida) ---
 function formatCaption(uzText, target) {
+  // Matndagi eski manba linklarini o'chirish yoki o'zgartirish
   let cleanText = uzText
     .replace(/GOAL24/gi, "PRO ANALYTICS")
     .replace(/@GOAL24Main/gi, MY_CHANNEL);
 
-  // O'zaro reklama (Rus tilida so'raganingiz uchun)
+  // O'zaro reklama (O'zbek tilida)
   const promo =
     target === MY_CHANNEL
-      ? `\n\n💬 <b>Обсуждение в группе:</b> ${MY_GROUP}`
-      : `\n\n📢 <b>Основной канал:</b> ${MY_CHANNEL}`;
+      ? `\n\n💬 <b>Guruhda muhokama qiling:</b> ${MY_GROUP}`
+      : `\n\n📢 <b>Asosiy kanal:</b> ${MY_CHANNEL}`;
 
-  // APK Reklamasi (Sizning linkingiz bilan)
-  const apkAds = `\n\n⚡️ <b><a href="${APK_LINK}">СКАЧАТЬ 1XBET APK</a></b> ⚡️\n🔥 <i>Устанавливай и забирай бонус!</i> 👇`;
+  // APK Reklamasi (O'zbek tilida)
+  const apkAds = `\n\n⚡️ <b><a href="${APK_LINK}">1XBET APK YUKLAB OLISH</a></b> ⚡️\n🔥 <i>O'rnating va bonusga ega bo'ling!</i> 👇`;
 
-  return `⚽️ <b>PRO ANALYTICS NEWS</b>\n\n${cleanText}${promo}${apkAds}`;
+  return `⚽️ <b>PRO ANALYTICS YANGILIKLARI</b>\n\n${cleanText}${promo}${apkAds}`;
 }
 
 async function sendPost(post) {
@@ -77,7 +82,6 @@ async function sendPost(post) {
         });
         const buffer = Buffer.from(response.data, "binary");
 
-        // YANGILANGAN FORMAT: Buffer va variantlar bitta ob'ekt ichida
         const fileOptions = {
           filename: "photo.jpg",
           contentType: "image/jpeg",
@@ -114,15 +118,12 @@ async function scrapeAndPost() {
     const allMessages = $(".tgme_widget_message_wrap");
 
     if (isFirstRun) {
-      console.log("🚀 Boshlang'ich 10 ta post yuborilmoqda...");
-      const initialPosts = allMessages.slice(-10);
-      for (const el of initialPosts.get()) {
-        const post = parseMessage($, el);
-        if (post.postId) {
-          await sendPost(post);
-          lastPostId = post.postId;
-          await new Promise((r) => setTimeout(r, 5000));
-        }
+      // Birinchi marta ishlaganda faqat oxirgi post ID sini oladi
+      console.log("🚀 Bot ishga tushdi. Yangi postlar kutilmoqda...");
+      const lastMessage = allMessages.last();
+      const post = parseMessage($, lastMessage);
+      if (post.postId) {
+        lastPostId = post.postId;
       }
       isFirstRun = false;
       return;
@@ -131,13 +132,14 @@ async function scrapeAndPost() {
     const lastMessage = allMessages.last();
     const post = parseMessage($, lastMessage);
 
+    // Agar yangi post bo'lsa va u oxirgi ko'rilganidan farq qilsa
     if (post.postId && post.postId !== lastPostId) {
-      console.log(`🆕 Yangi post: ${post.postId}`);
+      console.log(`🆕 Yangi post topildi: ${post.postId}`);
       await sendPost(post);
       lastPostId = post.postId;
     }
   } catch (error) {
-    console.error("❌ Xato:", error.message);
+    console.error("❌ Skraping xatosi:", error.message);
   }
 }
 
@@ -155,7 +157,8 @@ function parseMessage($, el) {
   return { postId, rawText, imageUrl };
 }
 
-setInterval(scrapeAndPost, 3600000);
+// Har 10 daqiqada tekshirish (Cron-job bilan moslashadi)
+setInterval(scrapeAndPost, 600000);
 scrapeAndPost();
 
-console.log("🚀 Bot APK linki bilan ishga tushdi!");
+console.log("🚀 Bot APK linki va O'zbekcha tarjima bilan tayyor!");
