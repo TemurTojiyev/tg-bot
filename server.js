@@ -3,6 +3,14 @@ const cheerio = require("cheerio");
 const TelegramBot = require("node-telegram-bot-api");
 const { translate } = require("google-translate-api-x");
 
+const http = require("http");
+
+// Render uchun oddiy server (Port ochish uchun)
+http.createServer((req, res) => {
+  res.write("Bot is running!");
+  res.end();
+}).listen(process.env.PORT || 10000);
+
 // --- SOZLAMALAR ---
 const TG_TOKEN = "8505126445:AAFeySqdafPwFYPybjMfSPpeZSO_lolcYxA";
 const MY_CHANNEL = "@xbet_apk_offical";
